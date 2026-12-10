@@ -19,3 +19,7 @@ tasks.withType<JavaCompile>().configureEach {
 application {
     mainClass = "course.Main"
 }
+
+dependencies {
+    implementation("com.fasterxml.jackson.core:jackson-databind:2.17.2")
+}
