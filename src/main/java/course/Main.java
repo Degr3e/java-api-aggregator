@@ -1,6 +1,9 @@
 package course;
 
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import course.cli.Console;
 import course.http.ApiClient;
 import course.service.Aggregator;
@@ -8,6 +11,9 @@ import course.source.KrakenSource;
 import course.source.Source;
 import course.source.SteamSource;
 import course.source.WeatherSource;
+import course.storage.CsvStorage;
+import course.storage.FileStorage;
+import course.storage.JsonStorage;
 import java.io.IOException;
 import java.net.http.HttpClient;
 import java.time.Duration;
@@ -17,13 +23,14 @@ public class Main {
     public static void main(String[] args) {
         try (HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build()) {
             ApiClient client = new ApiClient(http);
-            ObjectMapper mapper = new ObjectMapper();
+            ObjectMapper mapper = createMapper();
             Map<String, Source> sources = Map.of(
                     "weather", new WeatherSource(client, mapper),
                     "steam", new SteamSource(client, mapper),
                     "crypto", new KrakenSource(client, mapper)
             );
-            Console console = new Console(new Aggregator(sources));
+            Map<String, FileStorage> formats = Map.of("json", new JsonStorage(mapper), "csv", new CsvStorage());
+            Console console = new Console(new Aggregator(sources), formats);
             console.run(args);
         } catch (IllegalArgumentException e) {
             System.err.println(e.getMessage());
@@ -36,5 +43,15 @@ public class Main {
             System.err.println("Request stopped");
             System.exit(1);
         }
+    }
+
+    static ObjectMapper createMapper() {
+        ObjectMapper mapper = new ObjectMapper();
+        mapper.registerModule(new JavaTimeModule());
+        mapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+        mapper.enable(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES);
+        mapper.enable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES);
+        mapper.enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
+        return mapper;
     }
 }
