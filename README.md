@@ -1,6 +1,6 @@
 # Java API Aggregator
 
-Консольная программа собирает температуру в Петербурге, онлайн Dota 2 и цену биткоина. За один запуск она опрашивает выбранные API по очереди и сохраняет результаты в JSON или CSV.
+Консольная программа собирает температуру в Петербурге, последнее сильное землетрясение и цену биткоина. За один запуск она опрашивает выбранные API по очереди и сохраняет результаты в JSON или CSV.
 
 ## Сборка и запуск
 
@@ -8,7 +8,7 @@
 
 ```bash
 ./gradlew clean build
-./gradlew -q run --args="fetch weather,steam,crypto json create"
+./gradlew -q run --args="fetch weather,earthquake,crypto json create"
 ./gradlew -q run --args="fetch weather json append"
 ./gradlew -q run --args="read json"
 ./gradlew -q run --args="read json weather"
@@ -19,10 +19,10 @@
 Для CSV команды такие же.
 
 ```bash
-./gradlew -q run --args="fetch steam,crypto csv create"
+./gradlew -q run --args="fetch earthquake,crypto csv create"
 ./gradlew -q run --args="fetch weather csv append"
 ./gradlew -q run --args="read csv"
-./gradlew -q run --args="read csv steam"
+./gradlew -q run --args="read csv earthquake"
 ```
 
 ## Команды
@@ -36,20 +36,20 @@
 
 | Имя | Запрос | Что берём из ответа |
 |---|---|---|
-| `weather` | [Open-Meteo](https://api.open-meteo.com/v1/forecast?latitude=59.94&longitude=30.31&current=temperature_2m) | Температура воздуха в °C из `current.temperature_2m` для координат Санкт-Петербурга |
-| `steam` | [Steam Charts](https://api.steampowered.com/ISteamChartsService/GetGamesByConcurrentPlayers/v1/?format=json) | В массиве `response.ranks` ищем Dota 2 по `appid = 570` и берём `concurrent_in_game` из последнего обновления рейтинга |
-| `crypto` | [Kraken](https://api.kraken.com/0/public/Ticker?pair=XBTUSD) | Цена последней сделки с биткоином в долларах из `result.XXBTZUSD.c[0]` |
+| `weather` | [Open-Meteo](https://api.open-meteo.com/v1/forecast?latitude=59.94&longitude=30.31&current=temperature_2m), параметры `latitude`, `longitude` | Температура воздуха из `current.temperature_2m` |
+| `earthquake` | [USGS](https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&orderby=time&limit=1&minmagnitude=5), параметр `minmagnitude` | Магнитуда и место последнего землетрясения из `features[0].properties` |
+| `crypto` | [Kraken](https://api.kraken.com/0/public/Ticker?pair=XBTUSD), параметр `pair` | Цена последней сделки из поля `c` |
 
 Каждый источник возвращает одну запись `Measurement`. В ней есть имя источника, название, число, единица измерения и время получения ответа в UTC. Пример строки CSV с заголовком:
 
 ```csv
 source,name,value,unit,fetchedAt
-weather,Saint Petersburg,-3.7,°C,2026-12-12T22:10:14Z
+weather,"59.94,30.31",-3.7,°C,2026-12-12T22:10:14Z
 ```
 
 ## Как работает программа
 
-`Main` создаёт объекты и передаёт зависимости через конструкторы. `Console` разбирает команду. Для сбора данных `Aggregator` проверяет список имён и по очереди вызывает `fetch()` у каждого `Source`. Запрос отправляет `ApiClient`, а класс источника разбирает ответ. Чтобы добавить источник, нужно реализовать `Source` и зарегистрировать объект в `Main`.
+`Main` создаёт объекты и передаёт зависимости через конструкторы. `Console` разбирает команду, `DataService` сохраняет и читает файл. Для сбора данных `Aggregator` проверяет список имён и по очереди вызывает `fetch()` у каждого `Source`. Запрос отправляет `ApiClient`, а класс источника разбирает ответ. Чтобы добавить источник, нужно реализовать `Source` и добавить объект в список в `Main`.
 
 Таймаут подключения — 5 секунд, таймаут запроса — 15 секунд. При ошибке одного API программа пишет предупреждение и продолжает опрос. Если все запросы завершились ошибкой, старый файл сохраняется. При прерывании потока опрос останавливается.
 
