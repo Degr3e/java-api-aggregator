@@ -3,8 +3,8 @@ package course;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import course.http.ApiClient;
 import course.model.Measurement;
+import course.source.EarthquakeSource;
 import course.source.KrakenSource;
-import course.source.SteamSource;
 import course.source.WeatherSource;
 import java.io.IOException;
 import java.util.Map;
@@ -35,16 +35,20 @@ class SourceTest {
     }
 
     @Test
-    void findsDotaByIdAndReadsCurrentPlayers() throws Exception {
+    void readsLastEarthquake() throws Exception {
         when(client.get(any())).thenReturn("""
-                {"response":{"ranks":[
-                    {"appid":730,"concurrent_in_game":500},
-                    {"appid":570,"concurrent_in_game":300,"peak_in_game":400}
-                ]}}
+                {"features":[{"properties":{"mag":5.4,"place":"Japan"}}]}
                 """);
-        Measurement result = new SteamSource(client, mapper).fetch(Map.of());
-        assertEquals("Dota 2", result.name());
-        assertEquals(300, result.value());
+        Measurement result = new EarthquakeSource(client, mapper).fetch(Map.of("minmagnitude", "5"));
+        assertEquals("Japan", result.name());
+        assertEquals(5.4, result.value());
+    }
+
+    @Test
+    void emptyEarthquakeListIsAnError() throws Exception {
+        when(client.get(any())).thenReturn("{\"features\":[]}");
+        EarthquakeSource source = new EarthquakeSource(client, mapper);
+        assertThrows(IOException.class, () -> source.fetch(Map.of()));
     }
 
     @Test
@@ -55,5 +59,15 @@ class SourceTest {
         Measurement result = new KrakenSource(client, mapper).fetch(Map.of());
         assertEquals(47500.25, result.value());
         assertEquals("USD", result.unit());
+    }
+
+    @Test
+    void readsOtherPair() throws Exception {
+        when(client.get(any())).thenReturn("""
+                {"error":[],"result":{"XETHZEUR":{"c":["1500.5","1"]}}}
+                """);
+        Measurement result = new KrakenSource(client, mapper).fetch(Map.of("pair", "ETHEUR"));
+        assertEquals(1500.5, result.value());
+        assertEquals("EUR", result.unit());
     }
 }

@@ -22,7 +22,7 @@ public class Console {
         if (args.length == 0) {
             System.out.println("fetch <sources> <json|csv> <create|append>");
             System.out.println("read <json|csv> [source]");
-            System.out.println("Example: fetch weather,steam,crypto json create");
+            System.out.println("Example: fetch weather,earthquake,crypto json create");
             return;
         }
         switch (args[0]) {
@@ -34,7 +34,7 @@ public class Console {
 
     private void fetch(String[] args) throws IOException, InterruptedException {
         if (args.length != 4) {
-            throw new IllegalArgumentException("Usage: fetch weather,steam,crypto json create");
+            throw new IllegalArgumentException("Usage: fetch weather,earthquake,crypto json create");
         }
         List<String> names = List.of(args[1].split(",", -1));
         FileStorage storage = getStorage(args[2]);

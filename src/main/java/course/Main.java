@@ -7,9 +7,9 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import course.cli.Console;
 import course.http.ApiClient;
 import course.service.Aggregator;
+import course.source.EarthquakeSource;
 import course.source.KrakenSource;
 import course.source.Source;
-import course.source.SteamSource;
 import course.source.WeatherSource;
 import course.storage.CsvStorage;
 import course.storage.FileStorage;
@@ -26,7 +26,7 @@ public class Main {
             ObjectMapper mapper = createMapper();
             Map<String, Source> sources = Map.of(
                     "weather", new WeatherSource(client, mapper),
-                    "steam", new SteamSource(client, mapper),
+                    "earthquake", new EarthquakeSource(client, mapper),
                     "crypto", new KrakenSource(client, mapper)
             );
             Map<String, FileStorage> formats = Map.of("json", new JsonStorage(mapper), "csv", new CsvStorage());
