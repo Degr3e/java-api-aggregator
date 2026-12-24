@@ -28,12 +28,12 @@ public class DataService {
         }
     }
 
-    public void save(String format, List<Measurement> records, boolean append) throws IOException {
+    public synchronized void save(String format, List<Measurement> records, boolean append) throws IOException {
         Path target = path(format);
         storages.get(format).save(target, records, append);
     }
 
-    public List<Measurement> read(String format, String source) throws IOException {
+    public synchronized List<Measurement> read(String format, String source) throws IOException {
         Path target = path(format);
         if (Files.notExists(target)) {
             throw new IOException("File not found: " + target);
