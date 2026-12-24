@@ -7,6 +7,7 @@ import course.source.KrakenSource;
 import course.source.SteamSource;
 import course.source.WeatherSource;
 import java.io.IOException;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -21,7 +22,7 @@ class SourceTest {
         when(client.get(any())).thenReturn("""
                 {"current":{"temperature_2m":0}}
                 """);
-        Measurement result = new WeatherSource(client, mapper).fetch();
+        Measurement result = new WeatherSource(client, mapper).fetch(Map.of());
         assertEquals(0, result.value());
         assertEquals("°C", result.unit());
     }
@@ -30,7 +31,7 @@ class SourceTest {
     void missingTemperatureIsAnError() throws Exception {
         when(client.get(any())).thenReturn("{}");
         WeatherSource weather = new WeatherSource(client, mapper);
-        assertThrows(IOException.class, weather::fetch);
+        assertThrows(IOException.class, () -> weather.fetch(Map.of()));
     }
 
     @Test
@@ -41,7 +42,7 @@ class SourceTest {
                     {"appid":570,"concurrent_in_game":300,"peak_in_game":400}
                 ]}}
                 """);
-        Measurement result = new SteamSource(client, mapper).fetch();
+        Measurement result = new SteamSource(client, mapper).fetch(Map.of());
         assertEquals("Dota 2", result.name());
         assertEquals(300, result.value());
     }
@@ -51,7 +52,7 @@ class SourceTest {
         when(client.get(any())).thenReturn("""
                 {"error":[],"result":{"XXBTZUSD":{"c":["47500.25","0.001"]}}}
                 """);
-        Measurement result = new KrakenSource(client, mapper).fetch();
+        Measurement result = new KrakenSource(client, mapper).fetch(Map.of());
         assertEquals(47500.25, result.value());
         assertEquals("USD", result.unit());
     }

@@ -30,7 +30,7 @@ public class Aggregator {
             try {
                 log.info("Checking {}", name);
                 Source source = sources.get(name);
-                results.add(source.fetch());
+                results.add(source.fetch(Map.of()));
             } catch (HttpTimeoutException e) {
                 log.warn("{}: request timed out", name);
             } catch (IOException e) {

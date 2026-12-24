@@ -3,14 +3,15 @@ package course.source;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import course.http.ApiClient;
+import course.http.QueryUri;
 import course.model.Measurement;
 import java.io.IOException;
-import java.net.URI;
 import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 public class WeatherSource implements Source {
-    private static final URI WEATHER_URL = URI.create(
-            "https://api.open-meteo.com/v1/forecast?latitude=59.94&longitude=30.31&current=temperature_2m");
+    private static final String WEATHER_URL = "https://api.open-meteo.com/v1/forecast";
 
     private final ApiClient client;
     private final ObjectMapper mapper;
@@ -21,13 +22,25 @@ public class WeatherSource implements Source {
     }
 
     @Override
-    public Measurement fetch() throws IOException, InterruptedException {
-        String body = client.get(WEATHER_URL);
+    public String name() {
+        return "weather";
+    }
+
+    @Override
+    public Measurement fetch(Map<String, String> params) throws IOException, InterruptedException {
+        String latitude = params.getOrDefault("latitude", "59.94");
+        String longitude = params.getOrDefault("longitude", "30.31");
+        Map<String, String> query = new LinkedHashMap<>();
+        query.put("latitude", latitude);
+        query.put("longitude", longitude);
+        query.put("current", "temperature_2m");
+
+        String body = client.get(QueryUri.build(WEATHER_URL, query));
         JsonNode weather = mapper.readTree(body);
         JsonNode temperature = weather.path("current").path("temperature_2m");
         if (!temperature.isNumber()) {
             throw new IOException("Temperature is missing");
         }
-        return new Measurement("weather", "Saint Petersburg", temperature.doubleValue(), "°C", Instant.now());
+        return new Measurement(name(), latitude + "," + longitude, temperature.doubleValue(), "°C", Instant.now());
     }
 }

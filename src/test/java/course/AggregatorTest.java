@@ -27,20 +27,20 @@ class AggregatorTest {
     @Test
     void continuesAfterTimeout() throws Exception {
         Measurement game = new Measurement("steam", "Dota 2", 150, "players", Instant.EPOCH);
-        when(weather.fetch()).thenThrow(new HttpTimeoutException("Timeout"));
-        when(steam.fetch()).thenReturn(game);
+        when(weather.fetch(Map.of())).thenThrow(new HttpTimeoutException("Timeout"));
+        when(steam.fetch(Map.of())).thenReturn(game);
         assertEquals(List.of(game), aggregator.fetch(List.of("weather", "steam")));
     }
 
     @Test
     void failsIfAllSourcesFail() throws Exception {
-        when(weather.fetch()).thenThrow(new IOException("Offline"));
+        when(weather.fetch(Map.of())).thenThrow(new IOException("Offline"));
         assertThrows(IOException.class, () -> aggregator.fetch(List.of("weather")));
     }
 
     @Test
     void stopsAfterInterrupt() throws Exception {
-        when(weather.fetch()).thenThrow(new InterruptedException());
+        when(weather.fetch(Map.of())).thenThrow(new InterruptedException());
         assertThrows(InterruptedException.class, () -> aggregator.fetch(List.of("weather", "steam")));
         verifyNoInteractions(steam);
     }

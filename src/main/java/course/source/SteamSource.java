@@ -7,6 +7,7 @@ import course.model.Measurement;
 import java.io.IOException;
 import java.net.URI;
 import java.time.Instant;
+import java.util.Map;
 
 public class SteamSource implements Source {
     private static final URI STEAM_URL = URI.create(
@@ -22,7 +23,12 @@ public class SteamSource implements Source {
     }
 
     @Override
-    public Measurement fetch() throws IOException, InterruptedException {
+    public String name() {
+        return "steam";
+    }
+
+    @Override
+    public Measurement fetch(Map<String, String> params) throws IOException, InterruptedException {
         String body = client.get(STEAM_URL);
         JsonNode games = mapper.readTree(body).path("response").path("ranks");
         for (JsonNode game : games) {

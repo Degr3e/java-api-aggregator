@@ -3,13 +3,15 @@ package course.source;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import course.http.ApiClient;
+import course.http.QueryUri;
 import course.model.Measurement;
 import java.io.IOException;
-import java.net.URI;
 import java.time.Instant;
+import java.util.Iterator;
+import java.util.Map;
 
 public class KrakenSource implements Source {
-    private static final URI KRAKEN_URL = URI.create("https://api.kraken.com/0/public/Ticker?pair=XBTUSD");
+    private static final String KRAKEN_URL = "https://api.kraken.com/0/public/Ticker";
 
     private final ApiClient client;
     private final ObjectMapper mapper;
@@ -20,17 +22,27 @@ public class KrakenSource implements Source {
     }
 
     @Override
-    public Measurement fetch() throws IOException, InterruptedException {
-        String body = client.get(KRAKEN_URL);
+    public String name() {
+        return "crypto";
+    }
+
+    @Override
+    public Measurement fetch(Map<String, String> params) throws IOException, InterruptedException {
+        String pair = params.getOrDefault("pair", "XBTUSD");
+        String body = client.get(QueryUri.build(KRAKEN_URL, Map.of("pair", pair)));
         JsonNode ticker = mapper.readTree(body);
         if (!ticker.path("error").isEmpty()) {
             throw new IOException("Kraken returned an error");
         }
-        JsonNode trade = ticker.path("result").path("XXBTZUSD").path("c");
-        double price = trade.path(0).asDouble();
-        if (!Double.isFinite(price) || price <= 0) {
-            throw new IOException("Invalid Bitcoin price");
+        Iterator<JsonNode> pairs = ticker.path("result").elements();
+        if (!pairs.hasNext()) {
+            throw new IOException("Kraken returned no data for " + pair);
         }
-        return new Measurement("crypto", "Bitcoin", price, "USD", Instant.now());
+        double price = pairs.next().path("c").path(0).asDouble();
+        if (!Double.isFinite(price) || price <= 0) {
+            throw new IOException("Invalid price for " + pair);
+        }
+        String currency = pair.substring(Math.max(0, pair.length() - 3));
+        return new Measurement(name(), pair, price, currency, Instant.now());
     }
 }
