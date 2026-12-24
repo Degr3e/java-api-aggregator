@@ -22,7 +22,7 @@ public interface FileStorage {
 
         Path directory = file.toAbsolutePath().getParent();
         Files.createDirectories(directory);
-        Path temp = Files.createTempFile(directory, "results-", ".tmp");
+        Path temp = directory.resolve(file.getFileName() + ".tmp");
         try {
             write(temp, all);
             Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING);
