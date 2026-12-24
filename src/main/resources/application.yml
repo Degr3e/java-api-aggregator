@@ -1,0 +1,21 @@
+spring:
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+
+polling:
+  n: 3
+  t: 10
+  format: json
+  mode: append
+  file: data/results
+  sources:
+    weather:
+      - { latitude: "59.94", longitude: "30.31" }
+      - { latitude: "55.75", longitude: "37.62" }
+    earthquake:
+      - { minmagnitude: "4" }
+      - { minmagnitude: "6" }
+    crypto:
+      - { pair: "XBTUSD" }
+      - { pair: "ETHUSD" }
