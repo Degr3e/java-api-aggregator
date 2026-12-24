@@ -27,6 +27,12 @@ public class EarthquakeSource implements Source {
     }
 
     @Override
+    public void validate(Map<String, String> params) {
+        Params.checkNames(params, "minmagnitude");
+        Params.checkNumber(params, "minmagnitude", 0, 10);
+    }
+
+    @Override
     public Measurement fetch(Map<String, String> params) throws IOException, InterruptedException {
         Map<String, String> query = new LinkedHashMap<>();
         query.put("format", "geojson");

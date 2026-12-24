@@ -27,6 +27,15 @@ public class KrakenSource implements Source {
     }
 
     @Override
+    public void validate(Map<String, String> params) {
+        Params.checkNames(params, "pair");
+        String pair = params.get("pair");
+        if (pair != null && !pair.matches("[A-Z]{6,8}")) {
+            throw new IllegalArgumentException("pair must look like XBTUSD");
+        }
+    }
+
+    @Override
     public Measurement fetch(Map<String, String> params) throws IOException, InterruptedException {
         String pair = params.getOrDefault("pair", "XBTUSD");
         String body = client.get(QueryUri.build(KRAKEN_URL, Map.of("pair", pair)));

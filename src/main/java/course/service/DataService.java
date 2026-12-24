@@ -22,6 +22,10 @@ public class DataService {
         return Path.of(file + "." + format);
     }
 
+    public boolean exists(String format) {
+        return Files.exists(path(format));
+    }
+
     public void checkFormat(String format) {
         if (!storages.containsKey(format)) {
             throw new IllegalArgumentException("Use json or csv");

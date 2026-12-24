@@ -1,10 +1,23 @@
 <configuration>
     <appender name="console" class="ch.qos.logback.core.ConsoleAppender">
-        <target>System.err</target>
         <encoder>
-            <pattern>%level %msg%n</pattern>
+            <pattern>%d{HH:mm:ss.SSS} %level %msg%n</pattern>
+            <charset>UTF-8</charset>
         </encoder>
     </appender>
+
+    <appender name="polling" class="ch.qos.logback.core.FileAppender">
+        <file>logs/polling.log</file>
+        <encoder>
+            <pattern>%d{HH:mm:ss.SSS} %msg%n</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+    <logger name="polling" level="INFO">
+        <appender-ref ref="polling"/>
+    </logger>
+
     <root level="INFO">
         <appender-ref ref="console"/>
     </root>

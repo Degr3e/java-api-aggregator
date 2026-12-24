@@ -27,6 +27,13 @@ public class WeatherSource implements Source {
     }
 
     @Override
+    public void validate(Map<String, String> params) {
+        Params.checkNames(params, "latitude", "longitude");
+        Params.checkNumber(params, "latitude", -90, 90);
+        Params.checkNumber(params, "longitude", -180, 180);
+    }
+
+    @Override
     public Measurement fetch(Map<String, String> params) throws IOException, InterruptedException {
         String latitude = params.getOrDefault("latitude", "59.94");
         String longitude = params.getOrDefault("longitude", "30.31");

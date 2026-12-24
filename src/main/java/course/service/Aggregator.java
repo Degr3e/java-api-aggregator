@@ -27,6 +27,16 @@ public class Aggregator {
         }
     }
 
+    public void validate(String name, Map<String, String> params) {
+        checkName(name);
+        sources.get(name).validate(params);
+    }
+
+    public Measurement fetchOne(String name, Map<String, String> params) throws IOException, InterruptedException {
+        checkName(name);
+        return sources.get(name).fetch(params);
+    }
+
     public List<Measurement> fetch(List<String> names) throws IOException, InterruptedException {
         for (String name : names) {
             checkName(name);
