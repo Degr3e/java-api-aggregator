@@ -5,6 +5,7 @@ import course.source.Source;
 import java.io.IOException;
 import java.net.http.HttpTimeoutException;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
@@ -12,25 +13,30 @@ import org.slf4j.LoggerFactory;
 
 public class Aggregator {
     private static final Logger log = LoggerFactory.getLogger(Aggregator.class);
-    private final Map<String, Source> sources;
+    private final Map<String, Source> sources = new LinkedHashMap<>();
 
-    public Aggregator(Map<String, Source> sources) {
-        this.sources = sources;
+    public Aggregator(List<Source> sources) {
+        for (Source source : sources) {
+            this.sources.put(source.name(), source);
+        }
+    }
+
+    public void checkName(String name) {
+        if (!sources.containsKey(name)) {
+            throw new IllegalArgumentException("Unknown source: " + name);
+        }
     }
 
     public List<Measurement> fetch(List<String> names) throws IOException, InterruptedException {
         for (String name : names) {
-            if (!sources.containsKey(name)) {
-                throw new IllegalArgumentException("Unknown source: " + name);
-            }
+            checkName(name);
         }
 
         List<Measurement> results = new ArrayList<>();
-        for (String name : names) {
+        for (String name : names.stream().distinct().toList()) {
             try {
                 log.info("Checking {}", name);
-                Source source = sources.get(name);
-                results.add(source.fetch(Map.of()));
+                results.add(sources.get(name).fetch(Map.of()));
             } catch (HttpTimeoutException e) {
                 log.warn("{}: request timed out", name);
             } catch (IOException e) {

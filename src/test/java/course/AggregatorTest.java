@@ -8,6 +8,7 @@ import java.net.http.HttpTimeoutException;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -15,8 +16,16 @@ import static org.mockito.Mockito.*;
 
 class AggregatorTest {
     private final Source weather = mock(Source.class);
-    private final Source steam = mock(Source.class);
-    private final Aggregator aggregator = new Aggregator(Map.of("weather", weather, "steam", steam));
+    private final Source crypto = mock(Source.class);
+    private Aggregator aggregator;
+
+    @BeforeEach
+    void setUp() {
+        when(weather.name()).thenReturn("weather");
+        when(crypto.name()).thenReturn("crypto");
+        aggregator = new Aggregator(List.of(weather, crypto));
+        clearInvocations(weather, crypto);
+    }
 
     @Test
     void checksAllNamesBeforeFirstRequest() {
@@ -26,10 +35,10 @@ class AggregatorTest {
 
     @Test
     void continuesAfterTimeout() throws Exception {
-        Measurement game = new Measurement("steam", "Dota 2", 150, "players", Instant.EPOCH);
+        Measurement game = new Measurement("crypto", "XBTUSD", 150, "USD", Instant.EPOCH);
         when(weather.fetch(Map.of())).thenThrow(new HttpTimeoutException("Timeout"));
-        when(steam.fetch(Map.of())).thenReturn(game);
-        assertEquals(List.of(game), aggregator.fetch(List.of("weather", "steam")));
+        when(crypto.fetch(Map.of())).thenReturn(game);
+        assertEquals(List.of(game), aggregator.fetch(List.of("weather", "crypto")));
     }
 
     @Test
@@ -41,7 +50,7 @@ class AggregatorTest {
     @Test
     void stopsAfterInterrupt() throws Exception {
         when(weather.fetch(Map.of())).thenThrow(new InterruptedException());
-        assertThrows(InterruptedException.class, () -> aggregator.fetch(List.of("weather", "steam")));
-        verifyNoInteractions(steam);
+        assertThrows(InterruptedException.class, () -> aggregator.fetch(List.of("weather", "crypto")));
+        verifyNoInteractions(crypto);
     }
 }

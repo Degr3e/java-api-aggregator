@@ -7,6 +7,7 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import course.cli.Console;
 import course.http.ApiClient;
 import course.service.Aggregator;
+import course.service.DataService;
 import course.source.EarthquakeSource;
 import course.source.KrakenSource;
 import course.source.Source;
@@ -16,7 +17,9 @@ import course.storage.FileStorage;
 import course.storage.JsonStorage;
 import java.io.IOException;
 import java.net.http.HttpClient;
+import java.nio.file.Path;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 
 public class Main {
@@ -24,13 +27,14 @@ public class Main {
         try (HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build()) {
             ApiClient client = new ApiClient(http);
             ObjectMapper mapper = createMapper();
-            Map<String, Source> sources = Map.of(
-                    "weather", new WeatherSource(client, mapper),
-                    "earthquake", new EarthquakeSource(client, mapper),
-                    "crypto", new KrakenSource(client, mapper)
+            List<Source> sources = List.of(
+                    new WeatherSource(client, mapper),
+                    new EarthquakeSource(client, mapper),
+                    new KrakenSource(client, mapper)
             );
             Map<String, FileStorage> formats = Map.of("json", new JsonStorage(mapper), "csv", new CsvStorage());
-            Console console = new Console(new Aggregator(sources), formats);
+            DataService dataService = new DataService(formats, Path.of("data", "results"));
+            Console console = new Console(new Aggregator(sources), dataService);
             console.run(args);
         } catch (IllegalArgumentException e) {
             System.err.println(e.getMessage());
