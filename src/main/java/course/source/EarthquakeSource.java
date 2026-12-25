@@ -32,17 +32,25 @@ public class EarthquakeSource implements Source {
 
     @Override
     public Measurement fetch(Map<String, String> params) throws IOException, InterruptedException {
-        String body = client.get(EARTHQUAKE_URL, Map.of(
+        JsonNode earthquake = readEarthquake(request(params.getOrDefault("minmagnitude", "5")));
+        String place = earthquake.path("place").asText();
+        double magnitude = earthquake.path("mag").doubleValue();
+        return new Measurement(name(), place, magnitude, "magnitude", Instant.now());
+    }
+
+    private String request(String minMagnitude) throws IOException, InterruptedException {
+        return client.get(EARTHQUAKE_URL, Map.of(
                 "format", "geojson",
                 "orderby", "time",
                 "limit", "1",
-                "minmagnitude", params.getOrDefault("minmagnitude", "5")));
-        JsonNode properties = mapper.readTree(body).path("features").path(0).path("properties");
-        JsonNode magnitude = properties.path("mag");
-        String place = properties.path("place").asText();
-        if (!magnitude.isNumber() || place.isBlank()) {
+                "minmagnitude", minMagnitude));
+    }
+
+    private JsonNode readEarthquake(String body) throws IOException {
+        JsonNode earthquake = mapper.readTree(body).path("features").path(0).path("properties");
+        if (!earthquake.path("mag").isNumber() || earthquake.path("place").asText().isBlank()) {
             throw new IOException("Earthquake data is missing");
         }
-        return new Measurement(name(), place, magnitude.doubleValue(), "magnitude", Instant.now());
+        return earthquake;
     }
 }

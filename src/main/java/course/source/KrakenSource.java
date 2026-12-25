@@ -37,20 +37,28 @@ public class KrakenSource implements Source {
     @Override
     public Measurement fetch(Map<String, String> params) throws IOException, InterruptedException {
         String pair = params.getOrDefault("pair", "XBTUSD");
-        String body = client.get(KRAKEN_URL, Map.of("pair", pair));
+        double price = readPrice(request(pair));
+        String currency = pair.substring(Math.max(0, pair.length() - 3));
+        return new Measurement(name(), pair, price, currency, Instant.now());
+    }
+
+    private String request(String pair) throws IOException, InterruptedException {
+        return client.get(KRAKEN_URL, Map.of("pair", pair));
+    }
+
+    private double readPrice(String body) throws IOException {
         JsonNode ticker = mapper.readTree(body);
         if (!ticker.path("error").isEmpty()) {
             throw new IOException("Kraken returned an error");
         }
         Iterator<JsonNode> pairs = ticker.path("result").elements();
         if (!pairs.hasNext()) {
-            throw new IOException("Kraken returned no data for " + pair);
+            throw new IOException("Kraken returned no data");
         }
         double price = pairs.next().path("c").path(0).asDouble();
         if (!Double.isFinite(price) || price <= 0) {
-            throw new IOException("Invalid price for " + pair);
+            throw new IOException("Kraken returned an invalid price");
         }
-        String currency = pair.substring(Math.max(0, pair.length() - 3));
-        return new Measurement(name(), pair, price, currency, Instant.now());
+        return price;
     }
 }
