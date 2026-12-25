@@ -9,8 +9,6 @@ import java.net.http.HttpTimeoutException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
-import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -75,28 +73,18 @@ public class PollingService {
         return status;
     }
 
-    public List<Measurement> data(String source) throws IOException {
+    public synchronized List<Measurement> data(String source) throws IOException {
         if (source != null) {
             aggregator.checkName(source);
         }
-        String current;
-        synchronized (this) {
-            current = format;
-        }
-        if (!dataService.exists(current)) {
-            return List.of();
-        }
-        return dataService.read(current, source);
+        return dataService.read(format, source);
     }
 
-    void poll(PollingTask task, String fileFormat) {
-        String params = new TreeMap<>(task.params()).entrySet().stream()
-                .map(entry -> entry.getKey() + "=" + entry.getValue())
-                .collect(Collectors.joining(" "));
-        log.info("[START] {} {}", task.source(), params);
+    private void poll(PollingTask task, String fileFormat) {
+        log.info("[START] {}", task);
         String result = "ERROR";
         try {
-            Measurement measurement = aggregator.fetchOne(task.source(), task.params());
+            Measurement measurement = aggregator.fetch(task.source(), task.params());
             dataService.save(fileFormat, List.of(measurement), true);
             result = "OK";
         } catch (HttpTimeoutException e) {
@@ -107,7 +95,7 @@ public class PollingService {
             Thread.currentThread().interrupt();
             result = "INTERRUPTED";
         } finally {
-            log.info("[END] {} {} {}", task.source(), params, result);
+            log.info("[END] {} {}", task, result);
         }
     }
 

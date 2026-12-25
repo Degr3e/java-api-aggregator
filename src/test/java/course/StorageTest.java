@@ -1,5 +1,7 @@
 package course;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import course.model.Measurement;
 import course.storage.CsvStorage;
 import course.storage.FileStorage;
@@ -23,7 +25,7 @@ class StorageTest {
 
     @Test
     void savesJson() throws IOException {
-        checkStorage(new JsonStorage(Main.createMapper()), directory.resolve("test.json"));
+        checkStorage(new JsonStorage(new ObjectMapper().registerModule(new JavaTimeModule())), directory.resolve("test.json"));
     }
 
     @Test

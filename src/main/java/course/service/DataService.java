@@ -17,15 +17,6 @@ public class DataService {
         this.file = file;
     }
 
-    public Path path(String format) {
-        checkFormat(format);
-        return Path.of(file + "." + format);
-    }
-
-    public boolean exists(String format) {
-        return Files.exists(path(format));
-    }
-
     public void checkFormat(String format) {
         if (!storages.containsKey(format)) {
             throw new IllegalArgumentException("Use json or csv");
@@ -33,19 +24,24 @@ public class DataService {
     }
 
     public synchronized void save(String format, List<Measurement> records, boolean append) throws IOException {
-        Path target = path(format);
-        storages.get(format).save(target, records, append);
+        checkFormat(format);
+        storages.get(format).save(path(format), records, append);
     }
 
     public synchronized List<Measurement> read(String format, String source) throws IOException {
+        checkFormat(format);
         Path target = path(format);
         if (Files.notExists(target)) {
-            throw new IOException("File not found: " + target);
+            return List.of();
         }
         List<Measurement> records = storages.get(format).read(target);
         if (source == null) {
             return records;
         }
         return records.stream().filter(record -> record.source().equals(source)).toList();
+    }
+
+    private Path path(String format) {
+        return Path.of(file + "." + format);
     }
 }

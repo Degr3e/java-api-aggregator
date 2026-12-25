@@ -1,9 +1,10 @@
 package course;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import course.model.Measurement;
 import course.service.DataService;
 import course.storage.JsonStorage;
-import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
@@ -22,7 +23,7 @@ class DataServiceTest {
 
     @Test
     void parallelWritesDoNotLoseRecords() throws Exception {
-        DataService service = new DataService(Map.of("json", new JsonStorage(Main.createMapper())),
+        DataService service = new DataService(Map.of("json", new JsonStorage(new ObjectMapper().registerModule(new JavaTimeModule()))),
                 directory.resolve("results"));
         Measurement record = new Measurement("crypto", "XBTUSD", 1, "USD", Instant.EPOCH);
         ExecutorService pool = Executors.newFixedThreadPool(4);
@@ -40,9 +41,9 @@ class DataServiceTest {
     }
 
     @Test
-    void readWithoutFileIsAnError() {
-        DataService service = new DataService(Map.of("json", new JsonStorage(Main.createMapper())),
+    void readWithoutFileIsEmpty() throws Exception {
+        DataService service = new DataService(Map.of("json", new JsonStorage(new ObjectMapper().registerModule(new JavaTimeModule()))),
                 directory.resolve("missing"));
-        assertThrows(IOException.class, () -> service.read("json", null));
+        assertEquals(List.of(), service.read("json", null));
     }
 }

@@ -1,5 +1,7 @@
 package course;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import course.config.PollingProperties;
 import course.model.Measurement;
 import course.polling.PollingScheduler;
@@ -37,7 +39,7 @@ class PollingServiceTest {
     @BeforeEach
     void setUp() {
         when(source.name()).thenReturn("crypto");
-        DataService data = new DataService(Map.of("json", new JsonStorage(Main.createMapper())),
+        DataService data = new DataService(Map.of("json", new JsonStorage(new ObjectMapper().registerModule(new JavaTimeModule()))),
                 directory.resolve("results"));
         PollingProperties defaults = new PollingProperties(2, 10, "json", "append", "unused",
                 Map.of("crypto", List.of(Map.of("pair", "XBTUSD"), Map.of("pair", "ETHUSD"))));
