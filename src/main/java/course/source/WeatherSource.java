@@ -30,17 +30,23 @@ public class WeatherSource implements Source {
     public Measurement fetch(Map<String, String> params) throws IOException, InterruptedException {
         String latitude = params.getOrDefault("latitude", "59.94");
         String longitude = params.getOrDefault("longitude", "30.31");
+        double temperature = readTemperature(request(latitude, longitude));
+        return new Measurement(name(), latitude + "," + longitude, temperature, "°C", Instant.now());
+    }
+
+    private String request(String latitude, String longitude) throws IOException, InterruptedException {
         Map<String, String> query = new LinkedHashMap<>();
         query.put("latitude", latitude);
         query.put("longitude", longitude);
         query.put("current", "temperature_2m");
+        return client.get(QueryUri.build(WEATHER_URL, query));
+    }
 
-        String body = client.get(QueryUri.build(WEATHER_URL, query));
-        JsonNode weather = mapper.readTree(body);
-        JsonNode temperature = weather.path("current").path("temperature_2m");
+    private double readTemperature(String body) throws IOException {
+        JsonNode temperature = mapper.readTree(body).path("current").path("temperature_2m");
         if (!temperature.isNumber()) {
             throw new IOException("Temperature is missing");
         }
-        return new Measurement(name(), latitude + "," + longitude, temperature.doubleValue(), "°C", Instant.now());
+        return temperature.doubleValue();
     }
 }

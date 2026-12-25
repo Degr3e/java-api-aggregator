@@ -28,19 +28,26 @@ public class EarthquakeSource implements Source {
 
     @Override
     public Measurement fetch(Map<String, String> params) throws IOException, InterruptedException {
+        JsonNode earthquake = readEarthquake(request(params.getOrDefault("minmagnitude", "5")));
+        String place = earthquake.path("place").asText();
+        double magnitude = earthquake.path("mag").doubleValue();
+        return new Measurement(name(), place, magnitude, "magnitude", Instant.now());
+    }
+
+    private String request(String minMagnitude) throws IOException, InterruptedException {
         Map<String, String> query = new LinkedHashMap<>();
         query.put("format", "geojson");
         query.put("orderby", "time");
         query.put("limit", "1");
-        query.put("minmagnitude", params.getOrDefault("minmagnitude", "5"));
+        query.put("minmagnitude", minMagnitude);
+        return client.get(QueryUri.build(EARTHQUAKE_URL, query));
+    }
 
-        String body = client.get(QueryUri.build(EARTHQUAKE_URL, query));
-        JsonNode properties = mapper.readTree(body).path("features").path(0).path("properties");
-        JsonNode magnitude = properties.path("mag");
-        String place = properties.path("place").asText();
-        if (!magnitude.isNumber() || place.isBlank()) {
+    private JsonNode readEarthquake(String body) throws IOException {
+        JsonNode earthquake = mapper.readTree(body).path("features").path(0).path("properties");
+        if (!earthquake.path("mag").isNumber() || earthquake.path("place").asText().isBlank()) {
             throw new IOException("Earthquake data is missing");
         }
-        return new Measurement(name(), place, magnitude.doubleValue(), "magnitude", Instant.now());
+        return earthquake;
     }
 }
