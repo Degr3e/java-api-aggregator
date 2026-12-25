@@ -50,7 +50,7 @@ class PollingControllerTest {
 
     @Test
     void startStatusDataStop() throws Exception {
-        when(client.get(any())).thenReturn("""
+        when(client.get(any(), any())).thenReturn("""
                 {"error":[],"result":{"XXBTZUSD":{"c":["100","1"]}}}
                 """);
         mvc.perform(post("/polling/start").contentType(MediaType.APPLICATION_JSON)
@@ -68,7 +68,7 @@ class PollingControllerTest {
 
     @Test
     void secondStartIsConflict() throws Exception {
-        when(client.get(any())).thenReturn("{}");
+        when(client.get(any(), any())).thenReturn("{}");
         mvc.perform(post("/polling/start")).andExpect(status().isOk());
         mvc.perform(post("/polling/start")).andExpect(status().isConflict());
     }
@@ -81,6 +81,7 @@ class PollingControllerTest {
             "not json",
             "{\"params\":{\"weather\":[{\"latitude\":\"abc\"}]}}",
             "{\"params\":{\"crypto\":[{\"pair\":\"a\"}]}}",
+            "{\"params\":{\"crypto\":[{\"pair\":null}]}}",
             "{\"params\":{\"earthquake\":[{\"depth\":\"1\"}]}}"
     })
     void wrongBodyIsBadRequest(String body) throws Exception {

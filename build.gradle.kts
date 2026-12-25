@@ -25,7 +25,6 @@ application {
 dependencies {
     implementation(platform("org.springframework.boot:spring-boot-dependencies:3.5.8"))
     implementation("org.springframework.boot:spring-boot-starter-web")
-    implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310")
     implementation("org.apache.commons:commons-csv:1.14.1")
 
     testImplementation("org.springframework.boot:spring-boot-starter-test")

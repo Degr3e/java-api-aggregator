@@ -1,7 +1,6 @@
 package course.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import course.Main;
 import course.http.ApiClient;
 import course.polling.PollingScheduler;
 import course.polling.PollingService;
@@ -38,8 +37,7 @@ public class AppConfig {
     }
 
     @Bean
-    public Aggregator aggregator(ApiClient client) {
-        ObjectMapper mapper = Main.createMapper();
+    public Aggregator aggregator(ApiClient client, ObjectMapper mapper) {
         List<Source> sources = List.of(
                 new WeatherSource(client, mapper),
                 new EarthquakeSource(client, mapper),
@@ -49,9 +47,9 @@ public class AppConfig {
     }
 
     @Bean
-    public DataService dataService(PollingProperties properties) {
+    public DataService dataService(PollingProperties properties, ObjectMapper mapper) {
         Map<String, FileStorage> formats = Map.of(
-                "json", new JsonStorage(Main.createMapper()),
+                "json", new JsonStorage(mapper),
                 "csv", new CsvStorage());
         return new DataService(formats, Path.of(properties.file()));
     }

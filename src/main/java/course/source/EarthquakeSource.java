@@ -3,11 +3,9 @@ package course.source;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import course.http.ApiClient;
-import course.http.QueryUri;
 import course.model.Measurement;
 import java.io.IOException;
 import java.time.Instant;
-import java.util.LinkedHashMap;
 import java.util.Map;
 
 public class EarthquakeSource implements Source {
@@ -34,13 +32,11 @@ public class EarthquakeSource implements Source {
 
     @Override
     public Measurement fetch(Map<String, String> params) throws IOException, InterruptedException {
-        Map<String, String> query = new LinkedHashMap<>();
-        query.put("format", "geojson");
-        query.put("orderby", "time");
-        query.put("limit", "1");
-        query.put("minmagnitude", params.getOrDefault("minmagnitude", "5"));
-
-        String body = client.get(QueryUri.build(EARTHQUAKE_URL, query));
+        String body = client.get(EARTHQUAKE_URL, Map.of(
+                "format", "geojson",
+                "orderby", "time",
+                "limit", "1",
+                "minmagnitude", params.getOrDefault("minmagnitude", "5")));
         JsonNode properties = mapper.readTree(body).path("features").path(0).path("properties");
         JsonNode magnitude = properties.path("mag");
         String place = properties.path("place").asText();

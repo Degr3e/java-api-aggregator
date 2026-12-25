@@ -3,7 +3,6 @@ package course.source;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import course.http.ApiClient;
-import course.http.QueryUri;
 import course.model.Measurement;
 import java.io.IOException;
 import java.time.Instant;
@@ -38,7 +37,7 @@ public class KrakenSource implements Source {
     @Override
     public Measurement fetch(Map<String, String> params) throws IOException, InterruptedException {
         String pair = params.getOrDefault("pair", "XBTUSD");
-        String body = client.get(QueryUri.build(KRAKEN_URL, Map.of("pair", pair)));
+        String body = client.get(KRAKEN_URL, Map.of("pair", pair));
         JsonNode ticker = mapper.readTree(body);
         if (!ticker.path("error").isEmpty()) {
             throw new IOException("Kraken returned an error");

@@ -9,6 +9,9 @@ class Params {
             if (!Arrays.asList(allowed).contains(name)) {
                 throw new IllegalArgumentException("Unknown parameter: " + name);
             }
+            if (params.get(name) == null) {
+                throw new IllegalArgumentException("Empty parameter: " + name);
+            }
         }
     }
 
@@ -20,7 +23,7 @@ class Params {
         double value;
         try {
             value = Double.parseDouble(params.get(name));
-        } catch (NumberFormatException | NullPointerException e) {
+        } catch (NumberFormatException e) {
             throw new IllegalArgumentException(message);
         }
         if (!(value >= min && value <= max)) {

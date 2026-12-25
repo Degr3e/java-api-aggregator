@@ -2,6 +2,7 @@ spring:
   jackson:
     deserialization:
       fail-on-unknown-properties: true
+      fail-on-null-for-primitives: true
 
 polling:
   n: 3
