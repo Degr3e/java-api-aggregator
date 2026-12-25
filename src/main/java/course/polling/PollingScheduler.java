@@ -20,8 +20,9 @@ public class PollingScheduler {
 
     public synchronized void start(List<Runnable> tasks, int n, int t) {
         pool.setCorePoolSize(n);
+        long delay = Math.max(1, t * 1000L);
         for (Runnable task : tasks) {
-            futures.add(pool.scheduleWithFixedDelay(() -> run(task), 0, t, TimeUnit.SECONDS));
+            futures.add(pool.scheduleWithFixedDelay(() -> run(task), 0, delay, TimeUnit.MILLISECONDS));
         }
     }
 

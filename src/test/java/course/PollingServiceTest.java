@@ -72,6 +72,19 @@ class PollingServiceTest {
     }
 
     @Test
+    void sameTasksAreMergedOnlyWithPause() throws Exception {
+        Map<String, List<Map<String, String>>> same =
+                Map.of("crypto", List.of(Map.of("pair", "XBTUSD"), Map.of("pair", "XBTUSD")));
+
+        service.start(new StartRequest(2, 10, null, null, null, same));
+        verify(scheduler).start(argThat(jobs -> jobs.size() == 1), eq(2), eq(10));
+        service.stop();
+
+        service.start(new StartRequest(2, 0, null, null, null, same));
+        verify(scheduler).start(argThat(jobs -> jobs.size() == 2), eq(2), eq(0));
+    }
+
+    @Test
     void createModeClearsOldFile() throws Exception {
         Files.writeString(directory.resolve("results.json"), "old");
         service.start(new StartRequest(1, 5, "json", "create", null, null));
@@ -83,7 +96,7 @@ class PollingServiceTest {
     void wrongRequestDoesNotStartThreads() {
         List<StartRequest> wrong = List.of(
                 new StartRequest(0, null, null, null, null, null),
-                new StartRequest(null, 0, null, null, null, null),
+                new StartRequest(null, -1, null, null, null, null),
                 new StartRequest(null, null, "xml", null, null, null),
                 new StartRequest(null, null, null, "bad", null, null),
                 new StartRequest(null, null, null, null, List.of("bad"), null),

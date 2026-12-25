@@ -57,6 +57,14 @@ class PollingSchedulerTest {
     }
 
     @Test
+    void repeatsWithoutPauseWhenIntervalIsZero() {
+        AtomicInteger calls = new AtomicInteger();
+        scheduler.start(List.of(calls::incrementAndGet), 1, 0);
+
+        await().atMost(5, TimeUnit.SECONDS).until(() -> calls.get() >= 3);
+    }
+
+    @Test
     void stopWaitsForRunningTask() throws Exception {
         CountDownLatch started = new CountDownLatch(1);
         scheduler.start(List.of(() -> {

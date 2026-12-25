@@ -41,14 +41,14 @@ public class PollingService {
         int t = request.t() != null ? request.t() : defaults.t();
         String newFormat = request.format() != null ? request.format() : defaults.format();
         String mode = request.mode() != null ? request.mode() : defaults.mode();
-        if (n < 1 || t < 1) {
-            throw new IllegalArgumentException("n and t must be at least 1");
+        if (n < 1 || t < 0) {
+            throw new IllegalArgumentException("n must be at least 1 and t must be at least 0");
         }
         if (!mode.equals("create") && !mode.equals("append")) {
             throw new IllegalArgumentException("Use create or append");
         }
         dataService.checkFormat(newFormat);
-        List<PollingTask> tasks = createTasks(request);
+        List<PollingTask> tasks = createTasks(request, t);
 
         if (mode.equals("create")) {
             dataService.save(newFormat, List.of(), false);
@@ -99,7 +99,7 @@ public class PollingService {
         }
     }
 
-    private List<PollingTask> createTasks(StartRequest request) {
+    private List<PollingTask> createTasks(StartRequest request, int t) {
         List<String> names = request.sources() != null
                 ? request.sources()
                 : List.copyOf(defaults.sources().keySet());
@@ -126,6 +126,9 @@ public class PollingService {
                 aggregator.validate(name, set);
                 tasks.add(new PollingTask(name, set));
             }
+        }
+        if (t == 0) {
+            return tasks;
         }
         return tasks.stream().distinct().toList();
     }
